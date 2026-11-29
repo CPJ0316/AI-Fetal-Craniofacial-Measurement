@@ -31,33 +31,6 @@ KPT_NAMES = ['forehead_1', 'forehead_2', 'nasion',
 
 CLI_NAMES = ['FMF', 'FMA', 'IFA', 'PL_Dist']
 
-# Clinical normal ranges (literature-based)
-CLINICAL_RANGES = {
-    'FMF': {
-        'normal': (75.0, 85.0), 'unit': 'deg',
-        'low_risk':  'FMF angle is within normal range. No obvious frontal facial profile abnormality.',
-        'high_risk': 'FMF angle is below normal range. May be associated with Trisomy 21 (flat face). Further evaluation recommended.',
-        'very_high': 'FMF angle is significantly abnormal. Highly suspicious of anterior skull base developmental anomaly. Chromosomal workup recommended.',
-    },
-    'FMA': {
-        'normal': (60.0, 75.0), 'unit': 'deg',
-        'low_risk':  'FMA angle is within normal range. Mandible-palate relationship appears normal.',
-        'high_risk': 'FMA angle is abnormal. May be related to micrognathia. Mandibular development evaluation recommended.',
-        'very_high': 'FMA angle is significantly abnormal. Highly suspicious of mandibular hypoplasia. Specialist referral recommended.',
-    },
-    'IFA': {
-        'normal': (50.0, 65.0), 'unit': 'deg',
-        'low_risk':  'IFA angle is within normal range. Lower facial profile appears normal.',
-        'high_risk': 'IFA angle is below normal (< 50 deg). May be associated with chromosomal abnormalities. Further evaluation recommended.',
-        'very_high': 'IFA angle is markedly low. Trisomy 13/18/21 should be ruled out as a priority.',
-    },
-    'PL_Dist': {
-        'normal': (0.0, 15.0), 'unit': 'px',
-        'low_risk':  'PL distance is within normal range. Frontal bone projection appears normal.',
-        'high_risk': 'PL distance is elevated. Possible frontal bossing or facial profile abnormality. Evaluation recommended.',
-        'very_high': 'PL distance is significantly abnormal. Further assessment of frontal bone structure recommended.',
-    },
-}
 
 # Drawing colors (BGR)
 COLOR_PRED = (255, 200, 0)   # bright blue (predictions)
@@ -66,7 +39,6 @@ COLOR_GT   = (0, 165, 255)   # orange-red  (ground truth, kept for completeness)
 
 # ─────────────────────────────────────────────
 # SimplePoseModel
-# Source: keypoint_output_function.py — SimplePoseModel
 # ─────────────────────────────────────────────
 class SimplePoseModel(nn.Module):
     """
@@ -77,11 +49,7 @@ class SimplePoseModel(nn.Module):
     def __init__(self, model_type: str, ratio: int, num_keypoints: int = 8, img_size: int = 640):
         super().__init__()
         self.ratio = ratio
-        if model_type == 'hrnet':
-            self.backbone = timm.create_model('hrnet_w32', pretrained=True, features_only=True)
-            ch = self.backbone.feature_info.channels()[0]
-            self.head = nn.Conv2d(ch, num_keypoints, 1)
-        elif model_type == 'vitpose':
+        if model_type == 'vitpose':
             self.backbone = timm.create_model(
                 'vit_small_patch16_224', pretrained=True,
                 num_classes=0, global_pool='', img_size=img_size
@@ -117,7 +85,6 @@ class SimplePoseModel(nn.Module):
 
 # ─────────────────────────────────────────────
 # Coordinate Decoding
-# Source: keypoint_output_function.py
 # ─────────────────────────────────────────────
 def get_max_preds(batch_heatmaps):
     """Argmax-based coordinate decoding."""
@@ -131,7 +98,6 @@ def get_max_preds(batch_heatmaps):
 def get_dark_preds(batch_heatmaps):
     """
     DARK sub-pixel refinement.
-    Source: keypoint_output_function.py — get_dark_preds
     Offset acceptance threshold: <= 0.5 (identical to source).
     """
     batch_size, num_joints, h, w = batch_heatmaps.shape
@@ -172,7 +138,6 @@ def get_dark_preds(batch_heatmaps):
 
 # ─────────────────────────────────────────────
 # TTA Wrapper
-# Source: keypoint_output_function.py — FetalTimmModelWrapper_albumentations_TTA
 # ─────────────────────────────────────────────
 class FetalTimmModelWrapper_albumentations_TTA:
     """
@@ -289,8 +254,6 @@ class FetalTimmModelWrapper_albumentations_TTA:
 
 # ─────────────────────────────────────────────
 # YOLO Ensemble
-# Source: test.ipynb — run_yolo_ensemble_testing_with_val /
-#         ensemble_voting_boxes_detailed
 # ─────────────────────────────────────────────
 def _compute_iou(box1, box2):
     """Compute IoU between two [x1, y1, x2, y2] bounding boxes."""
@@ -306,7 +269,7 @@ def _compute_iou(box1, box2):
 def ensemble_voting_boxes(all_boxes, iou_thresh=0.6, min_votes=3):
     """
     5-Fold YOLO ensemble with majority-vote box fusion.
-    Greedy IoU clustering → confidence-weighted average → require >= min_votes distinct folds.
+    Aligned with ensemble_voting_boxes_detailed (strict > IoU, rank by mean_conf).
     """
     if not all_boxes:
         return None
@@ -320,35 +283,33 @@ def ensemble_voting_boxes(all_boxes, iou_thresh=0.6, min_votes=3):
         cluster = [i]
         used[i] = True
         for j in range(i + 1, len(all_boxes)):
-            if not used[j] and _compute_iou(b['box'], all_boxes[j]['box']) >= iou_thresh:
+            if not used[j] and _compute_iou(b['box'], all_boxes[j]['box']) > iou_thresh:
                 cluster.append(j)
                 used[j] = True
         clusters.append(cluster)
 
-    best_box   = None
-    best_votes = 0
-    best_conf  = 0.0
+    best_box  = None
+    best_conf = -1.0
 
     for cluster in clusters:
         folds = set(all_boxes[i]['fold'] for i in cluster)
         votes = len(folds)
         if votes < min_votes:
             continue
-        confs   = np.array([all_boxes[i]['conf'] for i in cluster])
-        boxes   = np.array([all_boxes[i]['box']  for i in cluster])
-        avg_box   = (boxes * confs[:, None]).sum(axis=0) / confs.sum()
+        confs     = np.array([all_boxes[i]['conf'] for i in cluster])
+        boxes     = np.array([all_boxes[i]['box']  for i in cluster])
+        avg_box   = (boxes * confs[:, None]).sum(axis=0) / (confs.sum() + 1e-7)
         mean_conf = confs.mean()
-        if votes > best_votes or (votes == best_votes and mean_conf > best_conf):
-            best_votes = votes
-            best_conf  = mean_conf
-            best_box   = avg_box.tolist()
+
+        if mean_conf > best_conf:
+            best_conf = mean_conf
+            best_box  = avg_box.tolist()
 
     return best_box   # [x1, y1, x2, y2] or None
 
 
 # ─────────────────────────────────────────────
 # Geometric Helper Functions
-# Source: keypoint_output_evaluater.py — FetalAcademicEvaluator._get_line_intersection
 # ─────────────────────────────────────────────
 def _get_line_intersection(p1, p2, p3, p4):
     """
@@ -381,7 +342,6 @@ def angle_pure(v1, v2):
 
 # ─────────────────────────────────────────────
 # Clinical Indicator Calculation
-# Source: keypoint_output_evaluater.py — _get_clinical_indicators
 # ─────────────────────────────────────────────
 def get_clinical_indicators(coords: np.ndarray, vis_mask: np.ndarray) -> dict:
     """
@@ -464,27 +424,86 @@ def get_clinical_indicators(coords: np.ndarray, vis_mask: np.ndarray) -> dict:
 def get_diagnosis(clinical_values: dict) -> str:
     """Generate a diagnostic suggestion string from clinical indicators."""
     lines = []
-    for k, v in clinical_values.items():
-        if np.isnan(v):
-            lines.append(f"{k}: N/A (keypoint detection failed)")
-            continue
-        info = CLINICAL_RANGES[k]
-        lo, hi = info['normal']
-        unit = info['unit']
-        lines.append(f"{k}: {v:.2f} {unit}")
-        if lo <= v <= hi:
-            lines.append(f"  -> {info['low_risk']}")
-        elif abs(v - lo) > 15 or abs(v - hi) > 15:
-            lines.append(f"  [!] {info['very_high']}")
+
+    # ── 1. FMF angle (normal 78.8~87.0 | T21 87.1~97.5) ──
+    fmf = clinical_values.get('FMF', np.nan)
+    if np.isnan(fmf):
+        lines.append("FMF: N/A (keypoint detection failed)")
+    else:
+        lines.append(f"FMF: {fmf:.2f} deg")
+        is_normal = (78.8 <= fmf <= 87.0)
+        is_anomaly = (87.1 <= fmf <= 97.5)
+
+        if is_anomaly and is_normal:
+            lines.append("  [!] FMF angle is enlarged, Trisomy 21 possible")
+        elif is_anomaly:
+            lines.append("  [!] FMF angle is significantly enlarged, Suspected Trisomy 21")
+        elif is_normal:
+            lines.append("  -> FMF angle is within normal range.")
         else:
-            lines.append(f"  [!] {info['high_risk']}")
+            direction = "enlarged" if fmf > 87.0 else "decreased"
+            lines.append(f"  [!] FMF angle is {direction}, Potential Anomaly")
+
+    # ── 2. FMA angle (normal 68.01~78.03 | T18 59.18~68.72) ──
+    fma = clinical_values.get('FMA', np.nan)
+    if np.isnan(fma):
+        lines.append("FMA: N/A (keypoint detection failed)")
+    else:
+        lines.append(f"FMA: {fma:.2f} deg")
+        is_normal = (68.01 <= fma <= 78.03)
+        is_anomaly = (59.18 <= fma <= 68.72)
+
+        if is_anomaly and is_normal:
+            lines.append("  [!] FMA angle is decreased, Trisomy 18 possible")
+        elif is_anomaly:
+            lines.append("  [!] FMA angle is significantly decreased, Suspected Trisomy 18")
+        elif is_normal:
+            lines.append("  -> FMA angle is within normal range.")
+        else:
+            direction = "enlarged" if fma > 78.03 else "decreased"
+            lines.append(f"  [!] FMA angle is {direction}, Potential Anomaly")
+
+    # ── 3. IFA angle (normal 74.75~82.98 | T21 66.63~81.59 | T18 62.80~76.96) ──
+    ifa = clinical_values.get('IFA', np.nan)
+    if np.isnan(ifa):
+        lines.append("IFA: N/A (keypoint detection failed)")
+    else:
+        lines.append(f"IFA: {ifa:.2f} deg")
+        is_normal = (74.75 <= ifa <= 82.98)
+        is_t21 = (66.63 <= ifa <= 81.59)
+        is_t18 = (62.80 <= ifa <= 76.96)
+        is_any_anomaly = (is_t21 or is_t18)
+
+        if is_normal and is_any_anomaly:
+            possible_diseases = []
+            if is_t21:
+                possible_diseases.append("Trisomy 21")
+            if is_t18:
+                possible_diseases.append("Trisomy 18")
+            lines.append(f"  [!] IFA angle is decreased, {' or '.join(possible_diseases)} possible")
+        elif not is_normal and is_any_anomaly:
+            if is_t18 and not is_t21:
+                lines.append("  [!] IFA angle is decreased, Suspected Trisomy 18")
+            else:
+                lines.append("  [!] IFA angle is decreased, Suspected Trisomy 18/21")
+        elif is_normal and not is_any_anomaly:
+            lines.append("  -> IFA angle is within normal range.")
+        else:
+            direction = "enlarged" if ifa > 82.98 else "decreased"
+            lines.append(f"  [!] IFA angle is {direction}, Potential Anomaly")
+
+    # ── 4. PL_Dist ──
+    pl_dist = clinical_values.get('PL_Dist', np.nan)
+    if np.isnan(pl_dist):
+        lines.append("PL_Dist: N/A (keypoint detection failed)")
+    else:
+        lines.append(f"PL_Dist: {pl_dist:.2f} px")
+
     return "\n".join(lines) if lines else "No diagnostic information available."
 
 
 # ─────────────────────────────────────────────
 # Drawing Functions
-# Source: keypoint_output_evaluater.py — _draw_clinical_geometry
-#         test.ipynb                   — image annotation block
 # ─────────────────────────────────────────────
 def draw_roi(img: np.ndarray, box, color=(0, 100, 255), thickness=2) -> np.ndarray:
     """Draw the ROI bounding box."""
@@ -604,9 +623,6 @@ class FetalMeasurementEngine:
       2. ViTPose 5-Fold + TTA (gray=True) keypoint detection with mean-ensemble
       3. Clinical indicator calculation
       4. Diagnostic suggestion generation
-
-    Inference logic follows test.ipynb / FetalClinicalEnsembleSystem.evaluate_folder_ensemble
-    (has_ground_truth=False branch).
     """
 
     def __init__(self,
@@ -629,8 +645,7 @@ class FetalMeasurementEngine:
             yolo_min_votes     : Min folds required to accept a detection (default 3).
             kpt_min_votes      : Min folds required to accept a keypoint (default 3).
             ratio              : Heatmap-to-input downscale ratio (default 2, matches training).
-            gray               : Use BORDER_CONSTANT gray padding for TTA (default True,
-                                 matches vitpose_Augmentation_new_4_IP_4_dysigma_gray).
+            gray               : Use BORDER_CONSTANT gray padding for TTA (default True).
         """
         device_str = device if device else ('cuda' if torch.cuda.is_available() else 'cpu')
         print(f"[Engine] Device: {device_str}")
@@ -671,16 +686,54 @@ class FetalMeasurementEngine:
         all_boxes = []
         for fold_idx, model in enumerate(self.yolo_models):
             results = model.predict(img_bgr, conf=self.yolo_conf, verbose=False)
-            for r in results:
-                if r.boxes is None:
+            for result in results:
+                if result.boxes is None or len(result.boxes) == 0:
                     continue
-                for box in r.boxes:
-                    conf = float(box.conf[0])
-                    xyxy = box.xyxy[0].cpu().numpy().tolist()
-                    all_boxes.append({'box': xyxy, 'conf': conf, 'fold': fold_idx})
+
+                best_box_idx = int(np.argmax(result.boxes.conf.cpu().numpy()))
+                box = result.boxes[best_box_idx]
+                confidence = float(box.conf[0])
+                coordinates = box.xyxy[0].cpu().numpy().tolist()
+                all_boxes.append({'box': coordinates, 'conf': confidence, 'fold': fold_idx})
         return ensemble_voting_boxes(all_boxes, self.yolo_iou, self.yolo_min_votes)
 
     # ── ViTPose inference ─────────────────────
+    def image_preprocessing(self, img_gray):
+            # A. Anisotropic Diffusion Sharpening (Perona-Malik)
+            n_iter = 15
+            kappa = 40.0
+            strength = 1.0
+            
+            img_float = img_gray.astype(np.float32)
+            diffused = img_float.copy()
+            gamma = 0.1
+
+            for _ in range(n_iter):
+                dN = np.zeros_like(diffused); dS = np.zeros_like(diffused)
+                dE = np.zeros_like(diffused); dW = np.zeros_like(diffused)
+
+                dN[:-1, :] = diffused[1:, :] - diffused[:-1, :]
+                dS[1:, :] = diffused[:-1, :] - diffused[1:, :]
+                dE[:, :-1] = diffused[:, 1:] - diffused[:, :-1]
+                dW[:, 1:] = diffused[:, :-1] - diffused[:, 1:]
+
+                cN = np.exp(-(dN / kappa) ** 2)
+                cS = np.exp(-(dS / kappa) ** 2)
+                cE = np.exp(-(dE / kappa) ** 2)
+                cW = np.exp(-(dW / kappa) ** 2)
+
+                diffused += gamma * (cN*dN + cS*dS + cE*dE + cW*dW)
+
+            detail = img_float - diffused
+            img_gray = np.clip(diffused + detail * strength, 0, 255).astype(np.uint8)
+    
+            # B. CLAHE 
+            clahe = cv2.createCLAHE(
+                clipLimit=2.5,
+                tileGridSize=(12, 12)
+            )
+            img_gray = clahe.apply(img_gray)
+            return img_gray
     def _run_vitpose_single(self, img_bgr: np.ndarray, roi_box):
         """
         Run 5-Fold TTA ViTPose on the full image cropped to roi_box.
@@ -693,13 +746,16 @@ class FetalMeasurementEngine:
         x1, y1, x2, y2 = [int(round(v)) for v in roi_box]
         x1, y1 = max(0, x1), max(0, y1)
         x2, y2 = min(w_orig, x2), min(h_orig, y2)
-        roi_bgr = img_bgr[y1:y2, x1:x2]
+        roi = img_bgr[y1:y2, x1:x2]
+        roi_gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+        roi_enhanced = self.image_preprocessing(roi_gray)
+        roi_input = cv2.cvtColor(roi_enhanced, cv2.COLOR_GRAY2BGR)
 
         sum_dark   = np.zeros((8, 2), dtype=np.float32)
         point_votes = np.zeros(8, dtype=np.float32)
 
         for wrapper in self.vitpose_wrappers:
-            res_dict = wrapper.predict(roi_bgr)
+            res_dict = wrapper.predict(roi_input)
             p_px_dark = res_dict['dark']          # (8, 2) in ROI coords
             p_vis     = np.ones(8, dtype=np.float32)  # TTA wrapper always predicts all points
 
@@ -864,120 +920,9 @@ def build_labelme_json(img_path: str, img_shape: tuple,
 NORMAL_RANGE = {
     'FMF':     '78.8~87.0 deg',
     'FMA':     '68.01~78.03 deg',
-    'IFA':     '74.75~82.89 deg',
+    'IFA':     '74.75~82.98 deg',
     'PL_Dist': 'N/A',
 }
-
-
-# ─────────────────────────────────────────────
-# Info Image Export
-# Layout reference: keypoint_output_evaluater.py (blind-test mode)
-# The annotated image is placed on top; a dark-grey info panel is
-# appended BELOW the image so nothing is occluded.  The panel height
-# expands automatically to fit all text.
-# ─────────────────────────────────────────────
-def build_info_image(img_bgr: np.ndarray, vis_img: np.ndarray,
-                     clinical: dict, diagnosis: str,
-                     img_name: str = "") -> np.ndarray:
-    """
-    Compose an output image:
-      TOP    — annotated prediction image (vis_img)
-      BOTTOM — dark-grey information panel with measurements + diagnosis
-
-    Each clinical value is shown as:
-        FMF: 80.3 deg  (normal: 78.8~87.0 deg)
-    Diagnosis text is word-wrapped to fit the panel width.
-    Panel height auto-expands when there is not enough room.
-    """
-    h, w = vis_img.shape[:2]
-    font = cv2.FONT_HERSHEY_SIMPLEX
-    ts   = 0.38        # font scale — same order of magnitude as source
-    lh   = 18          # line height in pixels
-    pad  = 10          # left/top padding
-    bg   = (45, 45, 45)   # dark grey, matches keypoint_output_evaluater.py
-
-    # ── Build text lines ──────────────────────────────────────────
-    text_lines = []   # list of (text, color)
-
-    white  = (240, 240, 240)
-    yellow = (150, 255, 255)   # clinical values — light yellow, matches source
-    green  = (100, 255, 100)
-    red    = (100, 100, 255)   # BGR: reddish
-
-    text_lines.append((f"IMG: {img_name}", white))
-    text_lines.append(("", white))
-
-    # Measurements with normal range in parentheses
-    text_lines.append(("[ Measurements ]", yellow))
-    for k in CLI_NAMES:
-        val  = clinical.get(k, np.nan)
-        unit = "deg" if k != 'PL_Dist' else "px"
-        nr   = NORMAL_RANGE.get(k, '')
-        if np.isnan(val):
-            text_lines.append((f"  {k}: N/A", white))
-        else:
-            if k == 'PL_Dist':
-                text_lines.append((f"  {k}: {val:.2f} {unit}", yellow))
-            else:
-                text_lines.append((f"  {k}: {val:.2f} {unit}  (normal: {nr})", yellow))
-
-    text_lines.append(("", white))
-
-    # Diagnosis — word-wrap each line to fit panel width
-    text_lines.append(("[ Diagnosis ]", yellow))
-    max_chars_per_line = max(40, w // 7)   # rough character budget per line
-    for raw_line in diagnosis.split('\n'):
-        raw_line = raw_line.strip()
-        if not raw_line:
-            text_lines.append(("", white))
-            continue
-        # Determine colour by content
-        if raw_line.startswith('[!]'):
-            c = red
-        elif raw_line.startswith('->'):
-            c = green
-        else:
-            c = white
-
-        # Word-wrap using cv2.getTextSize for pixel-accurate breaking
-        words = raw_line.split(' ')
-        current = ""
-        for word in words:
-            test = (current + " " + word).strip()
-            (tw, _), _ = cv2.getTextSize(test, font, ts, 1)
-            if tw <= w - pad * 2:
-                current = test
-            else:
-                if current:
-                    text_lines.append(("  " + current, c))
-                current = word
-        if current:
-            text_lines.append(("  " + current, c))
-
-    # ── Calculate panel height ─────────────────────────────────────
-    n_lines   = len(text_lines)
-    panel_h   = max(120, n_lines * lh + pad * 2)
-
-    # ── Draw panel ────────────────────────────────────────────────
-    panel = np.full((panel_h, w, 3), bg, dtype=np.uint8)
-
-    iy = pad + lh
-    for line_text, color in text_lines:
-        if line_text == "":
-            iy += lh // 2
-            continue
-        ts_use = ts + 0.02 if line_text.startswith("[ ") else ts
-        cv2.putText(panel, line_text, (pad, iy), font, ts_use, color, 1, cv2.LINE_AA)
-        iy += lh
-        if iy > panel_h - pad:
-            # Panel ran out of space — extend it
-            extra = np.full((lh * 4, w, 3), bg, dtype=np.uint8)
-            panel = np.vstack([panel, extra])
-            panel_h += lh * 4
-
-    # ── Stack image (top) and panel (bottom) ──────────────────────
-    return np.vstack([vis_img, panel])
-
 
 # ─────────────────────────────────────────────
 # Info Image Export

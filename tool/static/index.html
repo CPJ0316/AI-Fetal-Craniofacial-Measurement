@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f2f4ef" />
+    <title>Fetal Ultrasound Facial Measurement Tool</title>
+    <link rel="stylesheet" href="/static/styles.css?v=3" />
+    <link rel="stylesheet" href="/static/diagnosis.css?v=2" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Fetal Profile home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-copy"><strong>Fetal Profile</strong><small>Ultrasound facial measurement</small></span>
+        </a>
+        <div class="topbar-tools">
+          <span class="local-indicator"><span></span>Processed locally</span>
+          <button class="icon-button" id="about-button" title="Usage notice" aria-label="Usage notice">i</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="rail" aria-label="Image list">
+          <div class="rail-heading"><div><span class="eyebrow">Workspace</span><h1>Image sequence</h1></div><span class="count" id="image-count">0</span></div>
+          <div class="file-actions">
+            <label class="button button-primary file-button" for="image-picker"><span aria-hidden="true">＋</span> Add images</label>
+            <input id="image-picker" type="file" accept=".png,.jpg,.jpeg,.bmp,.tif,.tiff" multiple />
+            <label class="button button-secondary folder-button" for="folder-picker">Choose folder</label>
+            <input id="folder-picker" type="file" accept=".png,.jpg,.jpeg,.bmp,.tif,.tiff" webkitdirectory multiple />
+          </div>
+          <div class="image-list" id="image-list" aria-live="polite">
+            <div class="empty-list"><span class="empty-glyph" aria-hidden="true">＋</span><p>Add ultrasound images<br />to start a sequence</p></div>
+          </div>
+          <div class="rail-footer"><span class="status-light" id="model-light"></span><span id="model-status">Checking models</span></div>
+        </aside>
+
+        <section class="viewer-column" aria-label="Image preview">
+          <div class="viewer-toolbar">
+            <div class="current-file"><span class="eyebrow">Current image</span><strong id="current-filename">No image selected</strong></div>
+            <div class="viewer-controls">
+              <button class="icon-button" id="previous-button" title="Previous image (←)" aria-label="Previous image">←</button>
+              <span class="sequence" id="sequence">— / —</span>
+              <button class="icon-button" id="next-button" title="Next image (→)" aria-label="Next image">→</button>
+            </div>
+          </div>
+          <div class="canvas" id="drop-zone">
+            <div class="image-stage" id="image-stage">
+              <div class="welcome-state" id="welcome-state">
+                <div class="scan-symbol" aria-hidden="true"><span></span><span></span><span></span><b></b></div>
+                <p class="eyebrow">FETAL PROFILE ANALYSIS</p>
+                <h2>Start with an image</h2>
+                <p>Drop images here or choose files from the left.</p>
+              </div>
+              <img id="preview-image" alt="Selected fetal ultrasound image" hidden />
+              <div class="image-badge" id="image-badge" hidden></div>
+            </div>
+            <div class="canvas-caption"><span>Ultrasound image viewer</span><span id="image-dimensions">Waiting for image</span></div>
+          </div>
+          <div class="action-row">
+            <button class="button button-run" id="predict-button" disabled><span class="run-icon" aria-hidden="true">▶</span> Run analysis</button>
+            <div class="progress-wrap" id="progress-wrap" hidden><span class="spinner"></span><span id="progress-label">Preparing inference...</span></div>
+            <span class="keyboard-hint">Use arrow keys to navigate</span>
+          </div>
+          <div class="notice-strip"><span aria-hidden="true">!</span><p>For research and measurement support only. Not a substitute for professional medical judgment.</p></div>
+        </section>
+
+        <aside class="results-column" aria-label="Measurements and exports">
+          <div class="results-heading"><span class="eyebrow">Analysis results</span><span class="result-state" id="result-state">Ready</span></div>
+          <div class="measurement-list" id="measurement-list">
+            <article class="measurement"><div><span class="measure-name">FMF</span><span class="measure-full">Frontomaxillary facial angle</span></div><strong>—<small>deg</small></strong></article>
+            <article class="measurement"><div><span class="measure-name">FMA</span><span class="measure-full">Facial maxillary angle</span></div><strong>—<small>deg</small></strong></article>
+            <article class="measurement"><div><span class="measure-name">IFA</span><span class="measure-full">Inferior facial angle</span></div><strong>—<small>deg</small></strong></article>
+            <article class="measurement"><div><span class="measure-name">PL Dist</span><span class="measure-full">Profile line distance</span></div><strong>—<small>px</small></strong></article>
+          </div>
+          <section class="diagnosis-panel">
+            <div class="section-label"><span class="section-marker"></span><h2>Analysis summary</h2></div>
+            <p id="diagnosis-text">ROI detection, measurements, and model-generated notes will appear here after analysis.</p>
+          </section>
+          <section class="export-panel">
+            <div class="section-label"><span class="section-marker marker-coral"></span><h2>Export results</h2></div>
+            <button class="export-button" data-export="excel" disabled><span class="file-type">XLSX</span><span>Measurement report</span><span class="export-arrow">↓</span></button>
+            <button class="export-button" data-export="labelme" disabled><span class="file-type type-json">JSON</span><span>LabelMe annotations</span><span class="export-arrow">↓</span></button>
+            <button class="export-button" data-export="info-images" disabled><span class="file-type type-image">PNG</span><span>Info images</span><span class="export-arrow">↓</span></button>
+          </section>
+          <div class="privacy-note"><span class="privacy-icon" aria-hidden="true">⌂</span><p>Images are processed by the service on this computer and are not uploaded to the cloud.</p></div>
+        </aside>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script src="/static/app.js?v=4" defer></script>
+  </body>
+</html>

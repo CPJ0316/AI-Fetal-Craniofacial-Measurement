@@ -1,0 +1,10 @@
+.venv
+venv
+__pycache__
+*.pyc
+.git
+.gitignore
+Dockerfile
+README.md
+README_ZH.md
+docker-compose.yml

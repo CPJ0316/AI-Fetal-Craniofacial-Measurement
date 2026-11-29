@@ -1,0 +1,8 @@
+services:
+  fetal-profile:
+    build:
+      context: .
+    image: fetal-profile-web:latest
+    ports:
+      - "7860:7860"
+    restart: unless-stopped

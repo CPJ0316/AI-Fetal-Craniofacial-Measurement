@@ -1,0 +1,1 @@
+This file is a reminder, not a license or permission to redistribute. Before publishing this Docker package, verify the redistribution terms for the source code, model architectures, model weights, training data and data-derived artifacts, and obtain any required institutional approval. Do not publish restricted material, private data, credentials, or patient images.
