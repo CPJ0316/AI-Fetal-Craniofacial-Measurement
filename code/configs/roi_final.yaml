@@ -1,0 +1,14 @@
+imgsz: 640.0
+batch: 4.0
+lr0: 0.00155
+lrf: 0.01179
+weight_decay: 0.00033
+warmup_epochs: 1.97872
+box: 7.49491
+cls: 0.51604
+degrees: 0.0
+shear: 0.0
+translate: 0.1
+scale: 0.4
+perspective: 0.0
+hsv_v: 0.3

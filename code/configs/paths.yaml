@@ -1,0 +1,10 @@
+mode: 1
+# 1: training, 2: testing with answer, 3: testing without answer
+training_base_dir: ""
+
+# For mode 2, this is the testing dataset root containing category folders.
+# For mode 3, this is a folder containing images/ and an optional labels/ folder.
+testing_base_dir: ""
+
+# Mode 3 derives images/ and labels/ from testing_base_dir.
+# Outputs are written under <testing_base_dir>/pipeline_output/.

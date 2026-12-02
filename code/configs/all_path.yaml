@@ -1,0 +1,300 @@
+# Path inventory for the experiments/ and pipeline/ notebooks.
+# Template paths use <config_key> to mean a value from paths.yaml.
+# Relative paths are interpreted from the notebook's current working directory.
+
+base:
+  config_file:
+    path: configs/paths.yaml
+    source: code/configs/paths.yaml; loaded by notebooks in both sections
+    purpose: Shared path configuration file; CONFIG_PATH is relative to the code project working directory.
+  config_keys:
+    training_base_dir:
+      current_value: ""          # FILL IN before running run_train.py
+      used_by: run_train.py (mode 1) — 01, 02, 03, 04
+      purpose: >
+        Root of raw annotated data and all generated training datasets.
+        Expected category sub-folders: cannot_used/, normal_non_standard/, normal_standard/.
+        Datasets generated under this root:
+          split_dataset/           — full 5-fold split (all classes; raw images, used by YOLO / ROI training)
+          keypoint_dataset/        — 5-fold subset of normal_* samples (raw images)
+          yolo_split_dataset/      — YOLO detection data for 03_ROI_model_training (raw images, NOT preprocessed)
+          vitpose_train_split_dataset/   — ViTPose COCO data produced by 01 (raw cropped images)
+          vitpose_preprocessed_split_dataset/ — ViTPose data after 02 preprocessing (preprocessed images, used by 04_Landmark_model_training)
+    testing_base_dir:
+      current_value: ""          # FILL IN before running run_test.py or run_predict.py
+      used_by: run_test.py (mode 2) — 01, 05, 06; run_predict.py (mode 3) — 05 (can also be derived from --input)
+      purpose: >
+        Mode 2 (run_test.py): root containing category folders with ground-truth annotations.
+          Datasets generated under this root:
+            yolo_test_split_dataset/       — YOLO testing data for 05
+            vitpose_test_split_dataset/    — ViTPose COCO testing data for 05
+        Mode 3 (run_predict.py): root for a blind inference run. All sub-paths are
+          automatically derived — no extra keys are needed in paths.yaml:
+            <testing_base_dir>/images/              — full-resolution input images
+                                                      (overridden by --input argument)
+            <testing_base_dir>/labels/              — optional original LabelMe JSONs
+            <testing_base_dir>/pipeline_output/roi/pose_keypoint_yolo26n.xlsx
+                                                    — ROI coords produced by 05 (auto)
+            <testing_base_dir>/pipeline_output/vitpose_test/pose_testing.json
+                                                    — reprojected COCO labels (auto)
+            <testing_base_dir>/pipeline_output/vitpose_test/images/
+                                                    — cropped images (auto)
+      note: >
+        For run_predict.py the --input flag overrides the images directory and
+        --output overrides pipeline_output root; testing_base_dir still acts as
+        the anchor for the other derived paths.
+
+experiments:
+  configs:
+    - path: configs/paths.yaml
+      source: landmark_augmentation_tuning.ipynb, landmark_baseline_comparison.ipynb, roi_augmentation_tuning.ipynb, roi_baseline_comparison.ipynb; setup cells
+      purpose: Reads training_base_dir to derive dataset roots.
+    - path: configs/landmark_final.yaml
+      source: landmark_augmentation_tuning.ipynb and landmark_baseline_comparison.ipynb; final training cells
+      purpose: Landmark model base hyperparameters (image size, batch size, sigma, and related settings).
+  datasets:
+    - path: <training_base_dir>/vitpose_preprocessed_split_dataset/fold{i}/
+      source: landmark_augmentation_tuning.ipynb (VITPOSE_DATASET_ROOT, training loop); landmark_baseline_comparison.ipynb (VITPOSE_DATASET_ROOT, training loop)
+      purpose: Preprocessed ViTPose fold data; contains pose_train.json, pose_val.json, train/images, and val/images.
+    - path: <training_base_dir>/yolo_split_dataset/fold{i}.yaml
+      source: roi_augmentation_tuning.ipynb (YOLO_DATASET_ROOT); roi_baseline_comparison.ipynb (YOLO_DATASET_ROOT and model evaluation)
+      purpose: YOLO fold dataset configuration for ROI experiments.
+    - path: <training_base_dir>/yolo_split_dataset/fold{i}/images/{train,val}/ and labels/{train,val}/
+      source: roi_augmentation_tuning.ipynb and roi_baseline_comparison.ipynb; dataset comments and YOLO training configuration
+      purpose: YOLO training and validation images/labels.
+  tuning_and_checkpoints:
+    - path: runs/detect/detection_optuna_tuning_{model_tag}/tune_{model_tag}/best_hyperparameters.yaml
+      source: roi_baseline_comparison.ipynb and roi_augmentation_tuning.ipynb; tuning/evaluation functions
+      purpose: YOLO baseline tuning parameters.
+    - path: runs/detect/detection_optuna_tuning_{model_tag}_Augmentation/tune_{model_tag}/best_hyperparameters.yaml
+      source: roi_augmentation_tuning.ipynb; augmentation tuning function
+      purpose: YOLO augmentation tuning parameters.
+    - path: runs/pose/keypoint_optuna_tuning_{model_tag}/tune_{model_tag}/best_hyperparameters.yaml
+      source: landmark_baseline_comparison.ipynb; tuning function
+      purpose: Landmark/pose tuning parameters.
+    - path: runs/detect/<run_name>/fold{i}/weights/best.pt
+      source: roi_baseline_comparison.ipynb and roi_augmentation_tuning.ipynb; fold evaluation code
+      purpose: Per-fold ROI model weights; the run directory is constructed from the model tag/configuration.
+    - path: runs/pose/<run_name>/fold{i}/weights/best.pt
+      source: landmark_baseline_comparison.ipynb; fold evaluation code
+      purpose: Per-fold pose model weights.
+    - path: result/Keypoint_detection/tuning_pure_torch/{model_type}/
+      source: landmark_baseline_comparison.ipynb; Optuna tuning main cell
+      purpose: Stores landmark tuning artifacts, best YAML, trial history CSV, and trial outputs.
+    - path: result/Keypoint_detection/tuning_pure_torch_Augmentation/
+      source: landmark_augmentation_tuning.ipynb; Optuna tuning main cell
+      purpose: Stores augmentation tuning YAML, trial outputs, and study CSV.
+    - path: result/Keypoint_detection/tuning_pure_torch/vitpose/vitpose_best.yaml
+      source: landmark_ablation.ipynb and landmark_baseline_comparison.ipynb; HYP_PATH_VER1 / tuning configuration
+      purpose: Baseline ViTPose hyperparameters used by the ablation and final training workflows.
+    - path: result/Keypoint_detection/tuning_pure_torch_Augmentation_ver3_new/vitpose_best_Augmentation_ver4.yaml
+      source: landmark_ablation.ipynb; HYP_PATH_VER2
+      purpose: Augmentation hyperparameters used by the ablation workflow.
+    - path: result/ROI_detection/tuning_fasterrcnn/
+      source: roi_baseline_comparison.ipynb; Faster R-CNN tuning section
+      purpose: Stores tuning history, best parameters, and tuning report.
+  outputs:
+    - path: result/ROI_detection/{model_tag}_ver1.xlsx
+      source: roi_baseline_comparison.ipynb; report export cells
+      purpose: ROI baseline evaluation report.
+    - path: result/ROI_detection/{model_tag}_evaluation.xlsx
+      source: roi_baseline_comparison.ipynb; evaluation report cells
+      purpose: ROI evaluation summary.
+    - path: result/ROI_detection/{model_tag}_Augmentation_ver3.xlsx
+      source: roi_augmentation_tuning.ipynb; report export cell
+      purpose: ROI augmentation comparison report.
+    - path: result/Keypoint_detection/{model_tag}_ver2_add_point.xlsx
+      source: landmark_baseline_comparison.ipynb; report export cells
+      purpose: Landmark comparison report.
+    - path: result/Keypoint_detection/{model_type}/fold{i}/
+      source: landmark_augmentation_tuning.ipynb and landmark_baseline_comparison.ipynb; final training loops
+      purpose: Stores best_{model_type}.pth, train_history.csv, and train_history.xlsx for each fold.
+    - path: result/Keypoint_detection/{model_type}/{model_type}_train_result.{csv,xlsx}
+      source: landmark_augmentation_tuning.ipynb and landmark_baseline_comparison.ipynb; K-fold summary export
+      purpose: Aggregated fold metrics, mean, and standard deviation.
+    - path: result/ROI_detection/FasterRCNN_ROI_v1/fold{i}_weights/best.pth
+      source: roi_baseline_comparison.ipynb; Faster R-CNN training section
+      purpose: Per-fold Faster R-CNN checkpoint output.
+    - path: result/Keypoint_detection/vitpose_Augmentation_new_4_IP_4_dysigma_gray_noImageNet/{model}/fold{i}/
+      source: landmark_ablation.ipynb; BASE_OUTPUT_ROOT and K-fold training loop
+      purpose: Stores ablation model checkpoints, per-fold histories, and summary report.
+
+pipeline:
+  configs:
+    - path: configs/paths.yaml
+      source: 01_translate_data_type.ipynb, 02_image_preprocessing.ipynb, 03_ROI_model_training.ipynb, 04_Landmark_model_training.ipynb, 05_testing.ipynb; setup cells
+      purpose: Selects mode and provides training/testing roots and testing inputs/outputs.
+    - path: configs/roi_final.yaml
+      source: 03_ROI_model_training.ipynb; setup cell
+      purpose: ROI model training hyperparameters.
+    - path: configs/landmark_final.yaml
+      source: 04_Landmark_model_training.ipynb; setup and training cells
+      purpose: Landmark model training hyperparameters.
+  data_conversion:
+    - path: <training_base_dir>
+      source: 01_translate_data_type.ipynb; mode 1 main cell
+      purpose: Raw training dataset root; expected category folders are cannot_used, normal_non_standard, and normal_standard.
+    - path: <training_base_dir>/dataset_category_list.xlsx
+      source: 01_translate_data_type.ipynb; category scan/export functions
+      purpose: Spreadsheet inventory of images/annotations by category.
+    - path: <training_base_dir>/split_dataset/fold{i}/{images,labels}/{train,val}/
+      source: 01_translate_data_type.ipynb; data_split_and_copy
+      purpose: Five-fold split of the source dataset.
+    - path: <training_base_dir>/keypoint_dataset/fold{i}/{images,labels}/{train,val}/
+      source: 01_translate_data_type.ipynb; data_split_and_copy
+      purpose: Five-fold subset containing the normal_* keypoint samples.
+    - path: <training_base_dir>/yolo_split_dataset/fold{i}/
+      source: 01_translate_data_type.ipynb; mode 1 main cell and YOLO conversion functions
+      purpose: YOLO training images/labels and fold{i}.yaml files.
+    - path: <training_base_dir>/vitpose_train_split_dataset/fold{i}/
+      source: 01_translate_data_type.ipynb; mode 1 main cell
+      purpose: Unprocessed ViTPose fold images and pose JSON input to image preprocessing.
+    - path: <training_base_dir>/vitpose_preprocessed_split_dataset/fold{i}/
+      source: 02_image_preprocessing.ipynb; vitpose_root/output_root
+      purpose: Preprocessed ViTPose data used by pipeline 04; contains train/val images and pose_{train,val}.json.
+    - path: <testing_base_dir>
+      source: 01_translate_data_type.ipynb; mode 2 main cell
+      purpose: Testing dataset root with category folders and ground-truth annotations.
+    - path: <testing_base_dir>/yolo_test_split_dataset/{category}/
+      source: 01_translate_data_type.ipynb; mode 2 conversion functions
+      purpose: YOLO testing images, labels, and per-category YAML files.
+    - path: <testing_base_dir>/vitpose_test_split_dataset/
+      source: 01_translate_data_type.ipynb; mode 2 main cell and conversion functions
+      purpose: ViTPose testing images, pose_testing.json, and roi_coords_testing.xlsx.
+    - path: <testing_base_dir>/vitpose_test_split_dataset/testing/images/
+      source: 01_translate_data_type.ipynb; generate_coco_testing_dataset; consumed by 05_testing.ipynb mode 2
+      purpose: ROI-cropped test images paired with the mode 2 COCO labels and ROI coordinates.
+    - path: <testing_base_dir>/images/
+      source: 05_testing.ipynb; mode 3 path setup and ROI/keypoint inference
+      purpose: Full-resolution test images; the only required mode 3 input directory.
+    - path: <testing_base_dir>/labels/
+      source: 01_translate_data_type.ipynb; mode 3 path setup and COCO reprojection
+      purpose: Optional original LabelMe JSON files; required only when generating GT COCO data for academic evaluation.
+    - path: <testing_base_dir>/pipeline_output/roi/pose_keypoint_yolo26n.xlsx
+      source: 05_testing.ipynb; ROI inference output; consumed by 01 mode 3 and the ViTPose inference cell
+      purpose: Automatically generated ROI coordinates from the five-fold model trained by 03.
+    - path: <testing_base_dir>/pipeline_output/vitpose_test/pose_testing.json
+      source: 01_translate_data_type.ipynb; mode 3 output
+      purpose: Optional COCO labels reprojected to 05's predicted ROIs; enables GT evaluation and 06 statistics.
+    - path: <testing_base_dir>/pipeline_output/vitpose_test/images/
+      source: 01_translate_data_type.ipynb; mode 3 crop output
+      purpose: Cropped test images associated with the reprojected COCO labels.
+  model_training:
+    - path: <training_base_dir>/yolo_split_dataset/fold{i}.yaml
+      source: 03_ROI_model_training.ipynb; YOLO_DATASET_ROOT and fold training loop
+      purpose: Fold-specific ROI training/validation data configuration.
+    - path: <training_base_dir>/vitpose_preprocessed_split_dataset/fold{i}/
+      source: 04_Landmark_model_training.ipynb; VITPOSE_DATASET_ROOT and fold loop
+      purpose: Fold-specific preprocessed landmark training/validation data.
+    - path: runs/detect/yolo26n_detection_Augmentation_ver1/yolo26n_fold{i}/weights/best.pt
+      source: 03_ROI_model_training.ipynb; run_project and model validation; loaded by 05_testing.ipynb
+      purpose: ROI fold checkpoint shared by training validation and downstream testing.
+    - path: result/ROI_detection/{model_tag}_Augmentation_ver1.xlsx
+      source: 03_ROI_model_training.ipynb; report export
+      purpose: ROI training/evaluation report.
+    - path: result/Keypoint_detection/{model_type}/fold{i}/
+      source: 04_Landmark_model_training.ipynb; final K-fold training loop
+      purpose: Stores per-fold landmark checkpoint and training history.
+    - path: result/Keypoint_detection/{model_type}/{model_type}_train_result.{csv,xlsx}
+      source: 04_Landmark_model_training.ipynb; summary export
+      purpose: Aggregated landmark fold metrics.
+  testing_and_reports:
+    - path: runs/detect
+      source: 03_ROI_model_training.ipynb and 05_testing.ipynb; YOLO project root
+      purpose: Root for the five-fold ROI checkpoints.
+    - path: runs/detect/yolo26n_detection_Augmentation_ver1/yolo26n_fold{i}/weights/best.pt
+      source: 03_ROI_model_training.ipynb; project/name training arguments; loaded by 05_testing.ipynb
+      purpose: Five-fold ROI model weights.
+    - path: result/Keypoint_detection/vitpose/fold{i}/best_vitpose.pth
+      source: 04_Landmark_model_training.ipynb; fold_save_dir; loaded by 05_testing.ipynb
+      purpose: Five-fold ViTPose weights.
+    - path: <testing_base_dir>/pipeline_output/roi/
+      source: 05_testing.ipynb; ROI inference output_base_dir
+      purpose: Mode 3 ROI detections and reports; mode 2 artifacts are stored in category subdirectories.
+    - path: <testing_base_dir>/pipeline_output/roi/cut/
+      source: 05_testing.ipynb; ensemble inference function
+      purpose: Cropped ROI images from the five-fold detector.
+    - path: <testing_base_dir>/pipeline_output/roi/ensemble_6grid_plots/
+      source: 05_testing.ipynb; ensemble inference function
+      purpose: Per-image visualization comparing five folds and the ensemble result.
+    - path: <testing_base_dir>/pipeline_output/roi/pose_keypoint_yolo26n.xlsx
+      source: 05_testing.ipynb; coordinate export
+      purpose: ROI table consumed by 01 mode 3 and 05 ViTPose inference.
+    - path: <testing_base_dir>/pipeline_output/roi/yolo26n_5fold_ULTIMATE_BENCHMARK_REPORT.xlsx
+      source: 05_testing.ipynb; mode 2 report export
+      purpose: ROI detection report with ground truth; mode 2 category runs are stored in category subdirectories.
+    - path: <testing_base_dir>/pipeline_output/roi/yolo26n_5fold_BLIND_INFERENCE_REPORT.xlsx
+      source: 05_testing.ipynb; mode 3 report export
+      purpose: ROI detection report without ground truth.
+    - path: <testing_base_dir>/pipeline_output/keypoint/Ensemble_5Fold_Clinical_Blind_Report_V1.xlsx
+      source: 05_testing.ipynb and keypoint_output_evaluater.py; mode 3 report
+      purpose: Blind inference report; has no ground truth and is not an input for 06 statistics.
+    - path: <testing_base_dir>/pipeline_output/keypoint/vitpose_Ensemble_Academic_Report_V1.xlsx
+      source: 05_testing.ipynb and keypoint_output_evaluater.py; GT evaluation report
+      purpose: Contains Clinical_Details_Raw with the paired clinical indicators consumed by 06.
+    - path: <testing_base_dir>/pipeline_output/statistical_analysis/clinical_statistics.xlsx
+      source: 06_Statistical_analysis.ipynb; SAVE_REPORT_XLSX
+      purpose: Statistical analysis report generated from the 05 academic report.
+    - path: <testing_base_dir>/pipeline_output/statistical_analysis/bland_altman_4_groups.png
+      source: 06_Statistical_analysis.ipynb; SAVE_IMAGE_PNG
+      purpose: Bland-Altman plot output.
+    - path: <testing_base_dir>/pipeline_output/statistical_analysis/combined_clinical_analysis_input.xlsx
+      source: 06_Statistical_analysis.ipynb; generated when mode 2 produces multiple academic reports
+      purpose: Combined Clinical_Details_Raw rows used as the input for statistics.
+
+conflicts_for_review:
+  - paths:
+      - path: <training_base_dir>/vitpose_preprocessed_split_dataset/fold{i}/
+        source: landmark_augmentation_tuning.ipynb and landmark_baseline_comparison.ipynb; VITPOSE_DATASET_ROOT
+      - path: result/Keypoint_detection/fold{i}/
+        source: landmark_ablation.ipynb; TUNING_ROOT and BASE_PATH in the main training cell
+    issue: Landmark ablation points at a result directory while the other landmark experiments and pipeline 04 point at the configured preprocessed dataset root.
+    purpose: Confirm the intended source of fold training images and pose JSON files.
+  - paths:
+      - path: <training_base_dir>/yolo_split_dataset/fold{i}.yaml
+        source: roi_augmentation_tuning.ipynb, roi_baseline_comparison.ipynb, and pipeline 03
+      - path: E:/CPJ/thesis_ver2/dataset/ROI_detection/yolo/fold{i}.yaml
+        source: roi_baseline_comparison.ipynb; multiple evaluation sections
+    issue: ROI baseline contains an absolute legacy dataset path that differs from the paths.yaml-derived dataset root.
+    purpose: Select the dataset YAML root to use for experiments.
+  - paths:
+      - path: runs/pose/<run_name>/...
+        source: landmark_baseline_comparison.ipynb; relative Ultralytics run references
+      - path: E:/CPJ/thesis_ver2/runs/pose/<run_name>/...
+        source: landmark_baseline_comparison.ipynb; explicit model evaluation run root
+    issue: Landmark checkpoint lookup mixes project-relative and absolute run roots.
+    purpose: Confirm the authoritative model-run directory.
+  - paths:
+      - path: runs/detect/<run_name>/...
+        source: roi_baseline_comparison.ipynb and roi_augmentation_tuning.ipynb; relative tuning/evaluation references
+      - path: E:/CPJ/thesis_ver2/runs/detect/<run_name>/...
+        source: ROI experiment notebooks; explicit model evaluation run root
+    issue: ROI experiment checkpoint lookup mixes project-relative and absolute run roots.
+    purpose: Confirm the authoritative model-run directory.
+  - paths:
+      - path: E:/CPJ/thesis_ver2/dataset_patient/NTU/cut
+        source: 05_testing.ipynb; commented alternate inference example
+      - path: E:/CPJ/thesis_ver2/dataset_NTU_new/NTU_keypoint_detection_0624/keypoint_all/full_images
+        source: 05_testing.ipynb; commented alternate keypoint example
+      - path: E:/CPJ/thesis_ver2/dataset_NTU_new/NTU_keypoint_detection_0624/keypoint_all/pose_keypoint_yolo26n.xlsx
+        source: 05_testing.ipynb; commented alternate keypoint example
+      - path: E:/CPJ/thesis_ver2/dataset_NTU_new/NTU_keypoint_detection_0624/keypoint_all/pose_keypoint_yolo26n.json
+        source: 05_testing.ipynb; commented alternate keypoint example
+      - path: E:/CPJ/thesis_ver2/dataset_patient/NTU/cut
+        source: 05_testing.ipynb; commented alternate inference example
+      - path: E:/CPJ/thesis_ver2/result/NTU_patient/ROI_no_IP/pose_keypoint_yolo26n.xlsx
+        source: 05_testing.ipynb; commented alternate inference example
+      - path: E:/CPJ/thesis_ver2/result/NTU_patient/Keypoint_no_IP_output_0624_mean_ver5
+        source: 05_testing.ipynb; commented alternate inference example
+      - path: E:/CPJ/thesis_ver2/dataset_NTU_new/NTU_ROI_detection_preprocessing_IP4_result_0623/all/images/pose_keypoint_yolo26n.xlsx
+        source: 05_testing.ipynb; commented alternate keypoint example
+      - path: E:/CPJ/thesis_ver2/dataset_NTU/NTU_keypoint_detection_0623/keypoint_all/pose_keypoint_yolo26n.json
+        source: 05_testing.ipynb; commented alternate keypoint example
+      - path: E:/CPJ/thesis_ver2/dataset_NTU_new/Ensemble_FullImage_no_IP_yolo26n_label_LRall_output_ver2
+        source: 05_testing.ipynb; commented alternate keypoint example
+      - path: E:/CPJ/thesis_ver2/dataset/initial/public_keypoint_model/public_keypoint/full_images
+        source: 05_testing.ipynb; active keypoint inference example
+      - path: E:/CPJ/thesis_ver2/result_all_keypoint/ver4_noanswer
+        source: 05_testing.ipynb; active keypoint inference output
+    issue: 05_testing.ipynb contains multiple dataset generations and both commented and active examples.
+    purpose: Confirm which inference example is current; commented alternatives are documented but not treated as active configuration.

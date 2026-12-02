@@ -1,0 +1,17 @@
+batch_high_res: 2
+best_mAP: 0.9202390732245097
+imgsz: 640
+sigma_high: 7
+wd_high: 0.00010196704001409515
+aug_brightness: 0
+aug_degrees: 0
+aug_elastic_alpha: 0.0
+aug_elastic_p: 0.0
+aug_scale: 0
+aug_translate: 0
+lr: 0.00019148538206606927
+lrf: 0.020326445399932933
+model_type: vitpose
+noise_p: 0
+weight_decay: 0.00010196704001409515
+HorizontalFlip_p: 0.0

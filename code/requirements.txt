@@ -1,0 +1,21 @@
+# Install a PyTorch/torchvision build matching the local CUDA or CPU environment.
+torch>=2.1
+torchvision>=0.16
+
+papermill>=2.6,<3
+ipykernel>=6.29,<7
+PyYAML>=6,<7
+
+numpy>=1.24,<2
+pandas>=2,<3
+opencv-python>=4.8
+albumentations==1.3.1
+timm>=0.9.12
+ultralytics>=8.3
+tqdm>=4.66
+matplotlib>=3.7
+scikit-learn>=1.3
+scipy>=1.10
+pingouin>=0.5.4
+joblib>=1.2
+openpyxl>=3.1
