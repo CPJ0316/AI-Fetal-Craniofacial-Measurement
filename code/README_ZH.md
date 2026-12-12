@@ -104,7 +104,7 @@ python scripts/run_train.py --config configs/paths.yaml --kernel <kernel-name>
 
 1. `01_translate_data_type.ipynb`
    - 掃描 LabelMe PNG/JSON。
-   - 建立五折資料。
+   - 建立5 fold資料。
    - 輸出 YOLO 與 ViTPose 訓練格式。
 2. `02_image_preprocessing.ipynb`
    - 讀取 01 建立的 ViTPose ROI crop。
@@ -112,10 +112,10 @@ python scripts/run_train.py --config configs/paths.yaml --kernel <kernel-name>
    - 將 COCO label 複製到前處理輸出資料夾。
 3. `03_ROI_model_training.ipynb`
    - 讀取 `configs/roi_final.yaml`。
-   - 訓練五折 YOLO26n ROI 模型。
+   - 訓練5 fold YOLO26n ROI 模型。
 4. `04_Landmark_model_training.ipynb`
    - 讀取 `configs/landmark_final.yaml`。
-   - 訓練五折 ViTPose dynamic-sigma、gray-padding 模型。
+   - 訓練5 fold ViTPose dynamic-sigma、gray-padding 模型。
 
 訓練產物：
 
@@ -144,7 +144,7 @@ Ultralytics 的 `runs/` 和 Landmark 的 `result/` 都相對於 `code/` 工作�
 python scripts/run_test.py --config configs/paths.yaml --kernel <kernel name>
 ```
 
-必須先設定 `testing_base_dir`，並確認 03/04 已產生五折權重。測試資料需與訓練資料相同，包含類別資料夾、成對 PNG/LabelMe JSON。
+必須先設定 `testing_base_dir`，並確認 03/04 已產生5-fold權重。測試資料需與訓練資料相同，包含類別資料夾、成對 PNG/LabelMe JSON。
 
 01 產生：
 
@@ -194,7 +194,7 @@ python scripts/run_predict.py `
 - `--output`：預測產物根目錄。省略時使用 `<input 的上一層>/pipeline_output/`。
 - 若輸出目錄非空，需加 `--overwrite`；此旗標不會清空既有目錄，只允許同名產物更新。
 - Mode 3 是盲測，不讀取 GT、不執行 01、06 或統計分析。
-- 執行前需先完成 train 流程，確保 03/04 五折權重存在。
+- 執行前需先完成 train 流程，確保 03/04 5 fold權重存在。
 
 盲測產物：
 
@@ -240,10 +240,10 @@ python scripts/run_predict.py `
 
 | 檔案 | 用途 |
 |---|---|
-| `notebooks/pipeline/01_translate_data_type.ipynb` | LabelMe 掃描、五折切分、YOLO/ViTPose 格式轉換 |
+| `notebooks/pipeline/01_translate_data_type.ipynb` | LabelMe 掃描、5 fold切分、YOLO/ViTPose 格式轉換 |
 | `notebooks/pipeline/02_image_preprocessing.ipynb` | ViTPose training crop 前處理 |
-| `notebooks/pipeline/03_ROI_model_training.ipynb` | 五折 YOLO26n ROI 訓練與驗證 |
-| `notebooks/pipeline/04_Landmark_model_training.ipynb` | 五折 ViTPose dynamic-sigma、gray-padding 訓練與彙整 |
+| `notebooks/pipeline/03_ROI_model_training.ipynb` | 5 fold YOLO26n ROI 訓練與驗證 |
+| `notebooks/pipeline/04_Landmark_model_training.ipynb` | 5 fold ViTPose dynamic-sigma、gray-padding 訓練與彙整 |
 | `notebooks/pipeline/05_testing.ipynb` | ROI/Landmark ensemble 推論、測試報告與盲測報告 |
 | `notebooks/pipeline/06_Statistical_analysis.ipynb` | 配對統計與 Bland-Altman 圖 |
 
