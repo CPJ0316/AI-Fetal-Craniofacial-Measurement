@@ -31,18 +31,18 @@ python scripts/run_train.py --config configs/paths.yaml --kernel <kernel-name>
 
 ### 初始權重下載與放置位置
 
-執行訓練前，程式需要兩類初始權重；這些不是訓練後產出的五折權重：
+執行訓練前，程式需要兩類初始權重；這些不是訓練後產出的5 fold權重：
 
 | 權重 | 程式使用方式 | 使用者自行準備位置 |
 |---|---|---|
 | YOLO26n 初始權重 `yolo26n.pt` | `03_ROI_model_training.ipynb` 呼叫 `YOLO("yolo26n.pt")` | 可讓 Ultralytics 自動下載；離線時可放在 `code/yolo26n.pt` 或 Ultralytics 預期的權重快取位置 |
 | ViTPose backbone 初始權重 `vit_small_patch16_224` | 04 和推論使用 timm，並以 `pretrained=True` 載入 | 可連網時第一次執行會自動下載；離線時需預先快取 checkpoint。Windows 常見位置為 `%USERPROFILE%\.cache\torch\hub\checkpoints\` |
 
-目前正式 Notebook 沒有提供 timm checkpoint 的手動路徑參數，因此離線環境建議預先讓相同 Python 環境下載一次，或在訓練主機保有網路連線。不要把初始權重與訓練產出的五折權重混淆。
+目前正式 Notebook 沒有提供 timm checkpoint 的手動路徑參數，因此離線環境建議預先讓相同 Python 環境下載一次，或在訓練主機保有網路連線。不要把初始權重與訓練產出的5 fold權重混淆。
 
 - 03 完成後產生：`runs/detect/yolo26n_detection_Augmentation_ver1/yolo26n_fold{1-5}/weights/best.pt`
 - 04 完成後產生：`result/Keypoint_detection/vitpose/fold{1-5}/best_vitpose.pth`
-- 使用 05 測試或盲測時，以上五折權重必須全部存在。
+- 使用 05 測試或盲測時，以上5 fold權重必須全部存在。
 
 可先測試初始權重是否能取得：
 
@@ -92,10 +92,10 @@ python scripts/run_train.py --config configs/paths.yaml --kernel <kernel-name>
 
 必要條件：`training_base_dir` 已設定、資料布局符合上節說明，且環境有可用 CUDA GPU。
 
-1. `01_translate_data_type.ipynb`：掃描 LabelMe 資料，產生五折 YOLO 與 ViTPose 資料。
+1. `01_translate_data_type.ipynb`：掃描 LabelMe 資料，產生5 fold YOLO 與 ViTPose 資料。
 2. `02_image_preprocessing.ipynb`：前處理 ViTPose ROI crop，輸出影像並複製對應 COCO JSON。
-3. `03_ROI_model_training.ipynb`：讀取 `configs/roi_final.yaml`，訓練五折 YOLO26n。
-4. `04_Landmark_model_training.ipynb`：讀取 `configs/landmark_final.yaml`，訓練五折 ViTPose。
+3. `03_ROI_model_training.ipynb`：讀取 `configs/roi_final.yaml`，訓練5 fold YOLO26n。
+4. `04_Landmark_model_training.ipynb`：讀取 `configs/landmark_final.yaml`，訓練5 fold ViTPose。
 
 ### 有標註測試與統計：01 → 05(mode 2) → 06
 
@@ -103,10 +103,10 @@ python scripts/run_train.py --config configs/paths.yaml --kernel <kernel-name>
 python scripts/run_test.py --config configs/paths.yaml --kernel <kernel-name>
 ```
 
-必要條件：`testing_base_dir` 已設定；應先完成 train 流程，讓 03/04 的五折權重存在。測試資料每個類別資料夾需包含成對 PNG/LabelMe JSON。
+必要條件：`testing_base_dir` 已設定；應先完成 train 流程，讓 03/04 的5 fold權重存在。測試資料每個類別資料夾需包含成對 PNG/LabelMe JSON。
 
 1. `01_translate_data_type.ipynb`：產生 YOLO 測試資料及 ViTPose 測試 crop、COCO JSON 和 ROI 座標 Excel。
-2. `05_testing.ipynb` mode 2：評估五折 ROI，並使用 mode 2 的 ViTPose ROI/COCO 標註執行 landmark evaluation。
+2. `05_testing.ipynb` mode 2：評估5 fold ROI，並使用 mode 2 的 ViTPose ROI/COCO 標註執行 landmark evaluation。
 3. `06_Statistical_analysis.ipynb`：讀取 05 academic report 的 `Clinical_Details_Raw` 工作表，輸出臨床統計與 Bland–Altman 圖。
 
 `06` 需要 05 產生的 academic report。沒有 GT 或有效配對樣本時，不會產生完整統計結果。
@@ -162,7 +162,7 @@ vitpose_preprocessed_split_dataset/fold{i}/{train,val}/images/
 
 ### 訓練權重
 
-03 的五折 ROI 權重：
+03 的5 fold ROI 權重：
 
 ```text
 runs/detect/yolo26n_detection_Augmentation_ver1/
@@ -171,7 +171,7 @@ runs/detect/yolo26n_detection_Augmentation_ver1/
 	yolo26n_fold5/weights/best.pt
 ```
 
-04 的五折 landmark 權重、歷程和總表：
+04 的5 fold landmark 權重、歷程和總表：
 
 ```text
 result/Keypoint_detection/vitpose/fold{i}/best_vitpose.pth
@@ -229,8 +229,8 @@ keypoint/predict_all/
 | 檔案 | 工作內容 | 必要輸入 |
 |---|---|---|
 | `scripts/run_train.py` | 執行 01 → 02 → 03 → 04，mode 1 | `training_base_dir`、ROI/landmark 設定、Python kernel、CUDA GPU |
-| `scripts/run_test.py` | 執行 01 → 05(mode 2) → 06 | `testing_base_dir`、GT LabelMe 資料、03/04 五折權重 |
-| `scripts/run_predict.py` | 執行 05(mode 3) 五折 ROI + ViTPose 盲測 | `--input`、03/04 五折權重；`--output` 可選 |
+| `scripts/run_test.py` | 執行 01 → 05(mode 2) → 06 | `testing_base_dir`、GT LabelMe 資料、03/04 5 fold權重 |
+| `scripts/run_predict.py` | 執行 05(mode 3) 5 fold ROI + ViTPose 盲測 | `--input`、03/04 5 fold權重；`--output` 可選 |
 | `scripts/_runner.py` | 解析 config/Notebook 路徑、傳遞 mode 環境變數、依序呼叫 Papermill，將執行 Notebook 複本另存 |
 
 ### 共用 Python 模組
@@ -239,17 +239,17 @@ keypoint/predict_all/
 |---|---|
 | `src/image_preprocessor.py` | bilateral filter、anisotropic-diffusion sharpening、CLAHE 和批次處理；由 02 使用 |
 | `src/keypoint_output_function.py` | ViTPose 模型、DARK/TTA、推論前處理與座標解碼；由 05 使用 |
-| `src/keypoint_output_evaluater.py` | 五折 ensemble 評估、臨床量測、圖表與 Excel 報告；由 05 使用 |
+| `src/keypoint_output_evaluater.py` | 5 fold ensemble 評估、臨床量測、圖表與 Excel 報告；由 05 使用 |
 
 ### Pipeline Notebook
 
 | 檔案 | 工作內容 |
 |---|---|
-| `notebooks/pipeline/01_translate_data_type.ipynb` | LabelMe 資料掃描、五折切分、YOLO/ViTPose 格式轉換 |
+| `notebooks/pipeline/01_translate_data_type.ipynb` | LabelMe 資料掃描、5 fold切分、YOLO/ViTPose 格式轉換 |
 | `notebooks/pipeline/02_image_preprocessing.ipynb` | ViTPose training crops 前處理 |
-| `notebooks/pipeline/03_ROI_model_training.ipynb` | 五折 YOLO26n ROI 訓練與驗證 |
-| `notebooks/pipeline/04_Landmark_model_training.ipynb` | 五折 ViTPose 動態 sigma/灰階補邊訓練與彙整 |
-| `notebooks/pipeline/05_testing.ipynb` | ROI 與 ViTPose 五折 ensemble、盲測/GT 報告 |
+| `notebooks/pipeline/03_ROI_model_training.ipynb` | 5 fold YOLO26n ROI 訓練與驗證 |
+| `notebooks/pipeline/04_Landmark_model_training.ipynb` | 5 fold ViTPose 動態 sigma/灰階補邊訓練與彙整 |
+| `notebooks/pipeline/05_testing.ipynb` | ROI 與 ViTPose 5 fold ensemble、盲測/GT 報告 |
 | `notebooks/pipeline/06_Statistical_analysis.ipynb` | Clinical_Details_Raw 配對統計和 Bland–Altman 圖 |
 
 ### 設定與執行結果

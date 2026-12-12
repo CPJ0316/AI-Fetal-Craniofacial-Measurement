@@ -101,10 +101,10 @@ python -m ipykernel install --user --name <kernel-name> --display-name "Python (
 python scripts/run_train.py --config configs/paths.yaml --kernel <kernel-name>
 ```
 
-- `01_translate_data_type.ipynb`：LabelMe 掃描、五折切分、YOLO/ViTPose 格式轉換。
+- `01_translate_data_type.ipynb`：LabelMe 掃描、5 fold切分、YOLO/ViTPose 格式轉換。
 - `02_image_preprocessing.ipynb`：ViTPose training crop 前處理。
-- `03_ROI_model_training.ipynb`：訓練五折 YOLO26n ROI 模型。
-- `04_Landmark_model_training.ipynb`：訓練五折 ViTPose Landmark 模型。
+- `03_ROI_model_training.ipynb`：訓練5 fold YOLO26n ROI 模型。
+- `04_Landmark_model_training.ipynb`：訓練5 fold ViTPose Landmark 模型。
 
 訓練產物：
 
@@ -127,10 +127,10 @@ result/Keypoint_detection/vitpose/fold{i}/train_history.xlsx
 python scripts/run_test.py --config configs/paths.yaml --kernel <kernel-name>
 ```
 
-必須先設定 `testing_base_dir`，並確認 03/04 已產生五折權重。
+必須先設定 `testing_base_dir`，並確認 03/04 已產生5 fold權重。
 
 - `01`產生 YOLO 測試資料、ViTPose COCO JSON 和 ROI Excel。
-- `05` mode 2 執行五折 ROI/Landmark 測試。
+- `05` mode 2 執行5 fold ROI/Landmark 測試。
 - `06` 讀取 05 的 `Clinical_Details_Raw`，輸出配對統計與 Bland-Altman 圖。
 
 測試產物：
