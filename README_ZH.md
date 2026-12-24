@@ -230,17 +230,7 @@ docker stop fetal-profile
 ## Tool 網頁介面展示預留區
 
 ### UI 截圖
-
-```text
-[請在此放置介面首頁截圖]
-[請在此放置影像上傳畫面截圖]
-[請在此放置推論結果畫面截圖]
-```
-
-### 使用影片
-
-- Demo 影片連結：[請填入 Google Drive / YouTube / OneDrive 連結]
-- 建議影片內容：上傳影像、執行集成推論、檢視關鍵點與量測結果、下載匯出檔。
+![UI](UI.png)
 
 ## experiments 資料夾說明
 

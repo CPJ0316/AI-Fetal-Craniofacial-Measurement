@@ -192,19 +192,7 @@ Docker Desktop with Linux containers is required. CPU-only inference is supporte
 ## Tool UI Screenshots and Demo Video
 
 ### UI Screenshots
-
-<!-- Add screenshots here. Suggested names: docs/ui-overview.png, docs/ui-upload.png, docs/ui-results.png. -->
-
-```text
-[ Insert UI overview screenshot ]
-[ Insert upload interface screenshot ]
-[ Insert prediction/result screenshot ]
-```
-
-### Demo Video
-
-- Demo video link: [Add Google Drive / YouTube / OneDrive link here]
-- Recommended demo: upload an image, execute the ensemble, inspect keypoints/measurements, and download the result export.
+![UI](UI.png)
 
 ## File and Output Notes
 
