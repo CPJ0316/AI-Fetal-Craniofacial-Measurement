@@ -232,6 +232,9 @@ docker stop fetal-profile
 ### UI 截圖
 ![UI](UI.png)
 
+### 使用影片
+- Demo 影片連結：[https://youtu.be/hO8v0gS1tfo]
+
 ## experiments 資料夾說明
 
 `code/notebooks/experiments/` 只用於紀錄實驗過程，包括 tuning、baseline、ablation、augmentation、alternative loss 和各版本比較。

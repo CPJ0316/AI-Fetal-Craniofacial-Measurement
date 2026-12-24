@@ -194,6 +194,9 @@ Docker Desktop with Linux containers is required. CPU-only inference is supporte
 ### UI Screenshots
 ![UI](UI.png)
 
+### Demo Video
+- Demo video link: [https://youtu.be/hO8v0gS1tfo]
+
 ## File and Output Notes
 
 - 03 ROI weights: `runs/detect/yolo26n_detection_Augmentation_ver1/yolo26n_fold{i}/weights/best.pt`
