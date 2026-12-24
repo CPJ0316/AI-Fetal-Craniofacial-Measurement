@@ -14,6 +14,7 @@
 - 標註資料：https://drive.google.com/drive/folders/1AZGaey6pZW4CJ_GXEIVROhg_69YXJXb5?usp=sharing
   - `normal_non_standard`：相對較不標準或非正中矢狀面影像。
   - `normal_standard`：相對較標準或接近正中矢狀面影像。
+- 標註工具：本專案使用 LabelMe 進行資料標註 — https://github.com/wkentaro/labelme
 
 ## 專案目錄
 

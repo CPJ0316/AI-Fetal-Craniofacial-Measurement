@@ -16,6 +16,7 @@ The project contains both a Python pipeline for training/testing and a Dockerize
 - Annotation data: https://drive.google.com/drive/folders/1AZGaey6pZW4CJ_GXEIVROhg_69YXJXb5?usp=sharing
   - `normal_non_standard`: images with less standard or non-mid-sagittal profiles.
   - `normal_standard`: images with relatively standard profiles.
+- Annotation format: This project uses LabelMe for data annotation — https://github.com/wkentaro/labelme
 
 ## Repository Structure
 
